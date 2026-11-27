@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-
+import '../services/recipe_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../services/auth_service.dart';
@@ -56,6 +56,13 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = true);
     try {
       final user = await _authService.signIn(email: email, password: password);
+
+      try {
+        await RecipeService().loadIntoApp();
+      } catch (e) {
+        debugPrint('Gagal ambil resep dari Firestore: $e');
+      }
+
       final userEmail = user.email ?? email;
       final displayName = user.displayName?.trim();
       appState.updateProfile(
