@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-
+import '../models/category.dart';
 import '../data/recipe_data.dart';
 import '../models/recipe.dart';
 
@@ -31,10 +31,25 @@ class RecipeService {
     }).toList();
   }
 
+  Future<void> loadCategories() async {
+    final snapshot = await _db.collection('categories').get();
+    final list = snapshot.docs
+        .map((d) => Category(
+      id: d.id,
+      name: d.data()['name'] as String? ?? '',
+    ))
+        .toList();
+    if (list.isEmpty) return;
+    categories
+      ..clear()
+      ..addAll(list);
+  }
+
   /// Ambil dari Firestore, lalu ganti isi dummyRecipes supaya semua layar
   /// yang sudah memakai dummyRecipes otomatis ikut data Firebase.
   /// Kalau gagal atau kosong, data lokal dibiarkan (aman sebagai cadangan).
   Future<void> loadIntoApp() async {
+    await loadCategories();
     final recipes = await fetchRecipes();
     if (recipes.isEmpty) return;
     dummyRecipes
