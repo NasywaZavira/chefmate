@@ -3,7 +3,7 @@ import '../models/recipe.dart';
 
 /// Data referensi/kategori (5 record). Recipe merujuk ke sini lewat
 /// categoryId — ini relasi ID yang dipakai modul CRUD & filter Beranda.
-final List<Category> categories = const [
+final List<Category> categories = [
   Category(id: 'cepat', name: 'Cepat dan Mudah'),
   Category(id: 'vegan', name: 'Vegan'),
   Category(id: 'gluten-free', name: 'Tanpa Gluten'),
