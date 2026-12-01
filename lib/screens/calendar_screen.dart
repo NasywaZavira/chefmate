@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/recipe_data.dart';
 import '../models/meal_plan_entry.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -14,96 +15,32 @@ class CalendarScreen extends StatefulWidget {
 }
 
 class _CalendarScreenState extends State<CalendarScreen> {
-  static const _monthNames = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
+  int _selectedDate = 10;
+  static const _month = '2026-09';
 
-  DateTime _displayedMonth = DateTime(2026, 9);
-  DateTime _selectedDate = DateTime(2026, 9, 10);
-
-  String get _selectedDateKey => [
-    _selectedDate.year.toString().padLeft(4, '0'),
-    _selectedDate.month.toString().padLeft(2, '0'),
-    _selectedDate.day.toString().padLeft(2, '0'),
-  ].join('-');
-
-  void _changeMonth(int offset) {
-    final month = DateTime(
-      _displayedMonth.year,
-      _displayedMonth.month + offset,
-    );
-    final lastDay = DateTime(month.year, month.month + 1, 0).day;
-    setState(() {
-      _displayedMonth = month;
-      _selectedDate = DateTime(
-        month.year,
-        month.month,
-        _selectedDate.day.clamp(1, lastDay),
-      );
-    });
-  }
+  String get _selectedDateKey =>
+      '$_month-${_selectedDate.toString().padLeft(2, '0')}';
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: appState,
-    builder: (context, _) => _buildCalendar(context),
-  );
-
-  Widget _buildCalendar(BuildContext context) {
+  Widget build(BuildContext context) {
     const weekDays = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-    final firstDayOffset =
-        DateTime(_displayedMonth.year, _displayedMonth.month).weekday % 7;
-    final daysInMonth = DateTime(
-      _displayedMonth.year,
-      _displayedMonth.month + 1,
-      0,
-    ).day;
-    final daysWithPlan = appState.mealPlan.map((e) => e.date).toSet();
+    final daysWithPlan = appState.mealPlan
+        .map((e) => int.parse(e.date.split('-').last))
+        .toSet();
     final todaysMeals = appState.mealsForDate(_selectedDateKey);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
       children: [
-        if (appState.errorMessage != null)
-          _DataErrorBanner(message: appState.errorMessage!),
         Text(
           'Calendar',
           style: Theme.of(context).textTheme.displayLarge
               ?.copyWith(fontSize: 22),
         ),
         const SizedBox(height: 4),
-        Row(
-          children: [
-            IconButton(
-              tooltip: 'Previous month',
-              onPressed: () => _changeMonth(-1),
-              icon: const Icon(Icons.chevron_left_rounded),
-            ),
-            Expanded(
-              child: Center(
-                child: Text(
-                  '${_monthNames[_displayedMonth.month - 1]} ${_displayedMonth.year}',
-                  style: const TextStyle(fontSize: 13, color: AppColors.muted),
-                ),
-              ),
-            ),
-            IconButton(
-              tooltip: 'Next month',
-              onPressed: () => _changeMonth(1),
-              icon: const Icon(Icons.chevron_right_rounded),
-            ),
-          ],
+        const Text(
+          'September 2026',
+          style: TextStyle(fontSize: 13, color: AppColors.muted),
         ),
         const SizedBox(height: 14),
         Container(
@@ -137,35 +74,19 @@ class _CalendarScreenState extends State<CalendarScreen> {
               GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                itemCount: firstDayOffset + daysInMonth,
+                itemCount: 30,
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 7,
                   mainAxisSpacing: 4,
                   crossAxisSpacing: 4,
                 ),
                 itemBuilder: (context, i) {
-                  if (i < firstDayOffset) return const SizedBox.shrink();
-
-                  final date = i - firstDayOffset + 1;
-                  final selected =
-                      date == _selectedDate.day &&
-                      _displayedMonth.year == _selectedDate.year &&
-                      _displayedMonth.month == _selectedDate.month;
-                  final dateKey = [
-                    _displayedMonth.year.toString().padLeft(4, '0'),
-                    _displayedMonth.month.toString().padLeft(2, '0'),
-                    date.toString().padLeft(2, '0'),
-                  ].join('-');
-                  final hasPlan = daysWithPlan.contains(dateKey);
+                  final date = i + 1;
+                  final selected = date == _selectedDate;
+                  final hasPlan = daysWithPlan.contains(date);
                   return InkWell(
                     borderRadius: BorderRadius.circular(10),
-                    onTap: () => setState(
-                      () => _selectedDate = DateTime(
-                        _displayedMonth.year,
-                        _displayedMonth.month,
-                        date,
-                      ),
-                    ),
+                    onTap: () => setState(() => _selectedDate = date),
                     child: Container(
                       decoration: BoxDecoration(
                         color: selected ? AppColors.orange : Colors.transparent,
@@ -207,20 +128,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
         ),
         const SizedBox(height: 20),
         Text(
-          'Rencana ${_selectedDate.day} ${_monthNames[_selectedDate.month - 1]} ${_selectedDate.year}',
+          'Rencana $_selectedDate September',
           style: Theme.of(context).textTheme.headlineMedium
               ?.copyWith(fontSize: 15),
         ),
         const SizedBox(height: 10),
-        if (!appState.mealPlansLoaded)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Text(
-              appState.errorMessage ?? 'Memuat rencana makan...',
-              style: const TextStyle(fontSize: 13, color: AppColors.muted),
-            ),
-          )
-        else if (todaysMeals.isEmpty)
+        if (todaysMeals.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 6),
             child: Text(
@@ -278,26 +191,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 }
 
-class _DataErrorBanner extends StatelessWidget {
-  const _DataErrorBanner({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 12),
-    padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(
-      color: const Color(0xFFFBEAE6),
-      borderRadius: BorderRadius.circular(10),
-    ),
-    child: Text(
-      'Data Firebase belum tersinkron: $message',
-      style: const TextStyle(fontSize: 12, color: AppColors.red),
-    ),
-  );
-}
-
 class _PlannedMealRow extends StatelessWidget {
   const _PlannedMealRow({required this.entry, required this.onTap});
 
@@ -306,7 +199,10 @@ class _PlannedMealRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final recipe = appState.recipeById(entry.recipeId);
+    final recipe = dummyRecipes.firstWhere(
+      (r) => r.id == entry.recipeId,
+      orElse: () => dummyRecipes.first,
+    );
 
     return InkWell(
       borderRadius: BorderRadius.circular(14),
@@ -322,23 +218,13 @@ class _PlannedMealRow extends StatelessWidget {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: recipe == null
-                  ? Container(
-                      width: 40,
-                      height: 40,
-                      color: AppColors.orangeLight,
-                      child: const Icon(
-                        Icons.image_outlined,
-                        color: AppColors.orange,
-                      ),
-                    )
-                  : RecipeImage(
-                      recipe: recipe,
-                      width: 40,
-                      height: 40,
-                      fit: BoxFit.cover,
-                      showPlaceholderIcon: false,
-                    ),
+              child: RecipeImage(
+                recipeTitle: recipe.title,
+                width: 40,
+                height: 40,
+                fit: BoxFit.cover,
+                showPlaceholderIcon: false,
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -355,7 +241,7 @@ class _PlannedMealRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    recipe?.title ?? 'Resep tidak tersedia',
+                    recipe.title,
                     style: Theme.of(context).textTheme.bodyLarge
                         ?.copyWith(fontWeight: FontWeight.w500),
                   ),
