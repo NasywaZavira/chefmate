@@ -114,6 +114,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Row(
               children: [
                 Container(
+                  key: const Key('home-profile-picture'),
                   width: 52,
                   height: 52,
                   decoration: const BoxDecoration(
@@ -121,10 +122,15 @@ class _HomeScreenState extends State<HomeScreen> {
                     shape: BoxShape.circle,
                   ),
                   child: ClipOval(
-                    child: Image.asset(
-                      'assets/images/profile.jpg',
-                      fit: BoxFit.cover,
-                    ),
+                    child: appState.profileImageBytes == null
+                        ? Image.asset(
+                            'assets/images/profile.jpg',
+                            fit: BoxFit.cover,
+                          )
+                        : Image.memory(
+                            appState.profileImageBytes!,
+                            fit: BoxFit.cover,
+                          ),
                   ),
                 ),
                 const SizedBox(width: 12),

@@ -26,6 +26,12 @@ class AppState extends ChangeNotifier {
   String dietPreference = 'Halal';
   String dailyBudget = '50000';
   bool likesSpicy = true;
+  Uint8List? profileImageBytes;
+
+  void updateProfilePicture(Uint8List? imageBytes) {
+    profileImageBytes = imageBytes;
+    notifyListeners();
+  }
 
   void updateProfile({
     required String name,

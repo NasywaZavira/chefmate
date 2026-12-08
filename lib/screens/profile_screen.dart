@@ -22,7 +22,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   late String _diet = appState.dietPreference;
   late bool _spicy = appState.likesSpicy;
-  Uint8List? _profileImageBytes;
   bool _saved = false;
   String? _nameError;
   String? _emailError;
@@ -84,7 +83,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       final imageBytes = await image.readAsBytes();
       if (!mounted) return;
-      setState(() => _profileImageBytes = imageBytes);
+      appState.updateProfilePicture(imageBytes);
     } on PlatformException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -119,21 +118,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                Container(
-                  key: const Key('profile-picture'),
-                  width: 144,
-                  height: 144,
-                  decoration: const BoxDecoration(
-                    color: AppColors.orangeLight,
-                    shape: BoxShape.circle,
-                  ),
-                  child: ClipOval(
-                    child: _profileImageBytes == null
-                        ? Image.asset(
-                            'assets/images/profile.jpg',
-                            fit: BoxFit.cover,
-                          )
-                        : Image.memory(_profileImageBytes!, fit: BoxFit.cover),
+                AnimatedBuilder(
+                  animation: appState,
+                  builder: (context, _) => Container(
+                    key: const Key('profile-picture'),
+                    width: 144,
+                    height: 144,
+                    decoration: const BoxDecoration(
+                      color: AppColors.orangeLight,
+                      shape: BoxShape.circle,
+                    ),
+                    child: ClipOval(
+                      child: appState.profileImageBytes == null
+                          ? Image.asset(
+                              'assets/images/profile.jpg',
+                              fit: BoxFit.cover,
+                            )
+                          : Image.memory(
+                              appState.profileImageBytes!,
+                              fit: BoxFit.cover,
+                            ),
+                    ),
                   ),
                 ),
                 Positioned(
