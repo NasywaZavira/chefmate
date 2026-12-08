@@ -71,6 +71,3 @@ test/              unit/widget test
 
 Data aplikasi (`AppState`) hidup di memori dan reset setiap aplikasi dijalankan ulang. Operasi simpan/hapus di modul Kalender dan Daftar Belanja lewat `AppRepository` (`lib/data/app_repository.dart`), yang menambahkan jeda ~700ms dan opsi `simulateError` untuk menguji skenario loading/gagal/coba-lagi — ada toggle "Simulasikan gagal (untuk demo/uji)" di masing-masing form untuk memicunya.
 
-## Catatan keamanan API key
-
-`gemini.env.json` berisi API key dan sengaja tidak dilacak Git. API key yang dimasukkan ke aplikasi Flutter tetap dapat diekstrak dari APK yang didistribusikan; gunakan backend proxy untuk aplikasi production.
