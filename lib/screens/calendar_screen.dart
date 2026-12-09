@@ -15,18 +15,70 @@ class CalendarScreen extends StatefulWidget {
 }
 
 class _CalendarScreenState extends State<CalendarScreen> {
-  int _selectedDate = 10;
-  static const _month = '2026-09';
+  static const _monthNames = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
 
-  String get _selectedDateKey =>
-      '$_month-${_selectedDate.toString().padLeft(2, '0')}';
+  DateTime _displayedMonth = DateTime(2026, 9);
+  DateTime _selectedDate = DateTime(2026, 9, 10);
+
+  String get _selectedDateKey => _dateKey(_selectedDate);
+
+  String _dateKey(DateTime date) =>
+      '${date.year}-${date.month.toString().padLeft(2, '0')}-'
+      '${date.day.toString().padLeft(2, '0')}';
+
+  void _changeMonth(int amount) {
+    final month = DateTime(
+      _displayedMonth.year,
+      _displayedMonth.month + amount,
+    );
+    final lastDay = DateTime(month.year, month.month + 1, 0).day;
+    final day = _selectedDate.day <= lastDay ? _selectedDate.day : lastDay;
+
+    setState(() {
+      _displayedMonth = month;
+      _selectedDate = DateTime(month.year, month.month, day);
+    });
+  }
+
+  Future<void> _selectMonthAndYear() async {
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(1900),
+      lastDate: DateTime(2100, 12, 31),
+    );
+    if (selected == null || !mounted) return;
+
+    setState(() {
+      _selectedDate = selected;
+      _displayedMonth = DateTime(selected.year, selected.month);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     const weekDays = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-    final daysWithPlan = appState.mealPlan
-        .map((e) => int.parse(e.date.split('-').last))
-        .toSet();
+    final daysInMonth = DateTime(
+      _displayedMonth.year,
+      _displayedMonth.month + 1,
+      0,
+    ).day;
+    final firstWeekday =
+        DateTime(_displayedMonth.year, _displayedMonth.month).weekday % 7;
+    final plannedDates = appState.mealPlan.map((entry) => entry.date).toSet();
     final todaysMeals = appState.mealsForDate(_selectedDateKey);
 
     return ListView(
@@ -36,11 +88,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
           'Calendar',
           style: Theme.of(context).textTheme.displayLarge
               ?.copyWith(fontSize: 22),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'September 2026',
-          style: TextStyle(fontSize: 13, color: AppColors.muted),
         ),
         const SizedBox(height: 14),
         Container(
@@ -52,6 +99,36 @@ class _CalendarScreenState extends State<CalendarScreen> {
           ),
           child: Column(
             children: [
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Previous month',
+                    onPressed: () => _changeMonth(-1),
+                    icon: const Icon(Icons.chevron_left_rounded),
+                    color: AppColors.orange,
+                  ),
+                  Expanded(
+                    child: TextButton(
+                      onPressed: _selectMonthAndYear,
+                      child: Text(
+                        '${_monthNames[_displayedMonth.month - 1]} '
+                        '${_displayedMonth.year}',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Next month',
+                    onPressed: () => _changeMonth(1),
+                    icon: const Icon(Icons.chevron_right_rounded),
+                    color: AppColors.orange,
+                  ),
+                ],
+              ),
               Row(
                 children: weekDays
                     .map(
@@ -74,16 +151,22 @@ class _CalendarScreenState extends State<CalendarScreen> {
               GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                itemCount: 30,
+                itemCount: firstWeekday + daysInMonth,
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 7,
                   mainAxisSpacing: 4,
                   crossAxisSpacing: 4,
                 ),
                 itemBuilder: (context, i) {
-                  final date = i + 1;
+                  if (i < firstWeekday) return const SizedBox.shrink();
+                  final day = i - firstWeekday + 1;
+                  final date = DateTime(
+                    _displayedMonth.year,
+                    _displayedMonth.month,
+                    day,
+                  );
                   final selected = date == _selectedDate;
-                  final hasPlan = daysWithPlan.contains(date);
+                  final hasPlan = plannedDates.contains(_dateKey(date));
                   return InkWell(
                     borderRadius: BorderRadius.circular(10),
                     onTap: () => setState(() => _selectedDate = date),
@@ -97,7 +180,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            '$date',
+                            '$day',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: selected
@@ -128,7 +211,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
         ),
         const SizedBox(height: 20),
         Text(
-          'Rencana $_selectedDate September',
+          'Rencana ${_selectedDate.day} '
+          '${_monthNames[_selectedDate.month - 1]}',
           style: Theme.of(context).textTheme.headlineMedium
               ?.copyWith(fontSize: 15),
         ),
